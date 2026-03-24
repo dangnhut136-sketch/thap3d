@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>STEM: Bio-Matrix 3D - Tổ 3 Sakura</title>
+    <style>
+        body { 
+            margin: 0; overflow: hidden; 
+            background: radial-gradient(circle, #ffffff 0%, #fff0f5 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        #ui-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 100; display: flex; flex-direction: column; padding: 15px; box-sizing: border-box;
+        }
+
+        .header { 
+            pointer-events: auto; background: rgba(255,255,255,0.95); 
+            padding: 12px 20px; border-radius: 15px; border-left: 8px solid #ffb7c5;
+            box-shadow: 0 8px 25px rgba(208,75,122,0.1); align-self: flex-start;
+            backdrop-filter: blur(10px); margin-bottom: 10px;
+        }
+        h1 { margin: 0; font-size: 1rem; color: #d04b7a; text-transform: uppercase; }
+        .team-tag { font-size: 0.8rem; color: #ff8fa3; font-weight: 700; }
+
+        /* BẢNG MỤC LỤC ĐÃ TỐI ƯU RÕ NÉT */
+        #layer-list {
+            pointer-events: auto; background: rgba(255,255,255,0.98);
+            width: 240px; border-radius: 18px; padding: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08); backdrop-filter: blur(15px);
+            border: 2px solid #ffcad4;
+        }
+        .list-title { 
+            font-weight: 800; font-size: 0.9rem; color: #ad3b5d; 
+            margin-bottom: 12px; text-transform: uppercase; border-bottom: 1px solid #ffe5ec;
+            padding-bottom: 5px;
+        }
+        .list-item {
+            padding: 10px 12px; margin-bottom: 6px; border-radius: 12px;
+            font-size: 0.95rem; color: #2d3436; cursor: pointer; /* Chữ to và đậm hơn */
+            transition: 0.2s; display: flex; align-items: center; gap: 10px;
+            background: #fff; border: 1px solid #f1f2f6;
+            font-weight: 600;
+        }
+        .list-item:active { background: #ffeef2; transform: scale(0.98); }
+        .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.1); }
+
+        #info-card {
+            margin-top: auto; align-self: center; width: 95%; max-width: 480px;
+            background: white; border-radius: 25px; border: 2px solid #ffcad4; padding: 20px;
+            pointer-events: auto; display: none; box-shadow: 0 -10px 40px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .card-icon { font-size: 2.5rem; }
+        .card-title { color: #2d3436; font-size: 1.1rem; font-weight: 800; }
+        #card-body { color: #4b4b4b; font-size: 1rem; line-height: 1.6; }
+        
+        .limit-bad { color: #d63031; font-weight: 800; }
+        .limit-good { color: #00b894; font-weight: 800; }
+        .limit-base { color: #0984e3; font-weight: 800; }
+
+        .close-btn { float: right; cursor: pointer; color: #ffb7c5; font-size: 1.8rem; font-weight: bold; }
+        .guide { position: absolute; bottom: 10px; right: 15px; font-size: 0.7rem; color: #ff8fa3; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div class="header">
+            <h1>TỔ 3 CUTE: THÁP 3D 🌸</h1>
+            <div class="team-tag">DỰ ÁN STEM SINH HỌC</div>
+        </div>
+
+        <div id="layer-list">
+            <div class="list-title">📍 Danh mục tầng</div>
+            <div id="items-container"></div>
+        </div>
+
+        <div id="info-card">
+            <span class="close-btn" onclick="resetHighlights()">×</span>
+            <div class="card-header">
+                <div class="card-icon" id="target-icon">🌸</div>
+                <div class="card-title" id="target-title">Thông tin</div>
+            </div>
+            <div id="card-body">...</div>
+        </div>
+        <div class="guide">Double Tap: Tách tầng | Tap: Xem tin</div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        const nutriData = [
+            { id: 0, name: "Tầng 1: Nước", icon: "💧", color: 0x00d2ff, info: "<span class='limit-base'>UỐNG TRÊN:</span> 1.6L - 2.4L mỗi ngày. Nền tảng sống." },
+            { id: 1, name: "Tầng 2: Ngũ cốc", icon: "🍚", color: 0xf1c40f, info: "<span class='limit-good'>ĂN VỪA:</span> 12-15 đơn vị/ngày. Năng lượng Glucid." },
+            { id: 2, name: "Tầng 3: Rau củ quả", icon: "🥦", color: 0x2ecc71, info: "<span class='limit-base'>ĂN TRÊN:</span> 500g/ngày. Vitamin & Chất xơ." },
+            { id: 3, name: "Tầng 4: Đạm", icon: "🥩", color: 0x9b59b6, info: "<span class='limit-good'>ĂN VỪA:</span> 5-6 đơn vị. Protein xây dựng mô." },
+            { id: 4, name: "Tầng 5: Sữa", icon: "🥛", color: 0x3498db, info: "<span class='limit-good'>ĂN VỪA:</span> 400-600ml. Canxi tăng chiều cao." },
+            { id: 5, name: "Tầng 6: Chất béo", icon: "🥜", color: 0xe67e22, info: "<span class='limit-bad'>ĂN DƯỚI:</span> 20-25g. Dự trữ năng lượng." },
+            { id: 6, name: "Tầng 7: Đường muối", icon: "🧂", color: 0xe74c3c, info: "<span class='limit-bad'>HẠN CHẾ DƯỚI:</span> 5g muối, 25g đường." }
+        ];
+
+        const container = document.getElementById('items-container');
+        nutriData.slice().reverse().forEach((data) => {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.innerHTML = `<div class="dot" style="background: #${new THREE.Color(data.color).getHexString()}"></div> ${data.name}`;
+            div.onclick = () => {
+                const target = layers.find(l => l.userData.id === data.id);
+                if(target) showInfo(target);
+            };
+            container.appendChild(div);
+        });
+
+        let isExploded = false;
+        const layers = [];
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(35, 20, 45);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.autoRotate = true;
+        scene.add(new THREE.AmbientLight(0xffffff, 1));
+
+        // SAKURA
+        const sakuras = [];
+        const sGeo = new THREE.PlaneGeometry(0.3, 0.3);
+        const sMat = new THREE.MeshBasicMaterial({ color: 0xffc0cb, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+        for(let i=0; i<80; i++){
+            const p = new THREE.Mesh(sGeo, sMat);
+            p.position.set(Math.random()*60-30, Math.random()*50-20, Math.random()*60-30);
+            scene.add(p);
+            sakuras.push(p);
+        }
+
+        const pyramid = new THREE.Group();
+        scene.add(pyramid);
+        nutriData.forEach((data, i) => {
+            const rTop = (7 - i) * 1.8;
+            const rBot = (8 - i) * 1.8;
+            const geo = new THREE.CylinderGeometry(rTop, rBot, 3, 4);
+            const mat = new THREE.MeshStandardMaterial({ color: data.color, transparent: true, opacity: 0.9, emissive: data.color, emissiveIntensity: 0.1 });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.rotation.y = Math.PI/4;
+            mesh.userData = { ...data, originalY: (i * 3.5) - 10 };
+            mesh.position.y = mesh.userData.originalY;
+            pyramid.add(mesh);
+            layers.push(mesh);
+        });
+
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        let lastTime = 0;
+
+        window.addEventListener('pointerdown', (e) => {
+            const now = Date.now();
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const hit = raycaster.intersectObjects(layers);
+
+            if(now - lastTime < 300){
+                isExploded = !isExploded;
+                layers.forEach((m, i) => {
+                    const targetY = isExploded ? (i * 7.5) - 20 : m.userData.originalY;
+                    const move = () => {
+                        const d = targetY - m.position.y;
+                        if(Math.abs(d) > 0.02) { m.position.y += d * 0.15; requestAnimationFrame(move); }
+                    };
+                    move();
+                });
+                if(!isExploded) resetHighlights();
+            } else if(hit.length > 0) {
+                showInfo(hit[0].object);
+            }
+            lastTime = now;
+        });
+
+        function showInfo(obj) {
+            const card = document.getElementById('info-card');
+            document.getElementById('target-icon').innerText = obj.userData.icon;
+            document.getElementById('target-title').innerText = obj.userData.name;
+            document.getElementById('card-body').innerHTML = obj.userData.info;
+            card.style.display = 'block';
+            layers.forEach(l => { l.material.opacity = 0.2; });
+            obj.material.opacity = 1;
+            controls.autoRotate = false;
+        }
+
+        function resetHighlights() {
+            document.getElementById('info-card').style.display = 'none';
+            layers.forEach(l => { l.material.opacity = 0.9; });
+            controls.autoRotate = true;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            sakuras.forEach(p => {
+                p.position.y -= 0.03;
+                p.rotation.z += 0.01;
+                if(p.position.y < -25) p.position.y = 25;
+            });
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
